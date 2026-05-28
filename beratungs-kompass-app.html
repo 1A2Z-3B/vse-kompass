@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#003366" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="VSE-Kompass" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<title>Beratungs-Kompass VSE</title>
+<style>
+  :root{
+    --navy:#003366; --navy2:#0a4a8a; --bg:#f4f6f9; --card:#ffffff;
+    --ink:#1a1a1a; --muted:#5a6573; --accent:#e8b923; --line:#dde3ea;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
+    font-size:16px;line-height:1.5;overscroll-behavior:none}
+  .app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);
+    padding-bottom:88px;position:relative}
+
+  /* Header */
+  header{position:sticky;top:0;z-index:10;background:linear-gradient(135deg,var(--navy),var(--navy2));
+    color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 14px}
+  header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.2px}
+  header .sub{font-size:12px;opacity:.85;margin-top:2px}
+
+  /* Views */
+  .view{padding:16px;display:none;animation:fade .25s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* Compass tiles */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+  .tile{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);
+    border:1px solid var(--line);cursor:pointer;display:flex;flex-direction:column;gap:6px;
+    transition:transform .15s,box-shadow .15s}
+  .tile:active{transform:scale(.97)}
+  .tile .num{width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .tile h3{margin:6px 0 0;font-size:14px;color:var(--navy);line-height:1.25}
+  .tile p{margin:0;font-size:12px;color:var(--muted);line-height:1.35}
+
+  .intro{background:#fff;border-left:4px solid var(--navy);padding:12px 14px;border-radius:0 12px 12px 0;
+    font-size:14px;color:#333;margin-bottom:14px}
+
+  /* Detail */
+  .back{display:inline-flex;align-items:center;gap:6px;color:var(--navy);font-weight:600;
+    font-size:14px;background:none;border:0;padding:6px 0;cursor:pointer}
+  .field-header{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+  .field-header .num{width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700}
+  .field-header h2{margin:0;font-size:18px;color:var(--navy)}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h4{margin:0 0 6px;color:var(--navy);font-size:13px;text-transform:uppercase;letter-spacing:.4px}
+  .card p{margin:0;font-size:14.5px;line-height:1.55}
+  .vse-pill{display:inline-block;background:#fff5d6;color:#7a5800;font-size:11px;padding:3px 8px;
+    border-radius:20px;margin-bottom:6px;font-weight:600}
+  .example{border-left:3px solid var(--accent);background:#fffaee;padding:10px 12px;border-radius:0 10px 10px 0}
+
+  /* Checklist */
+  .step{display:flex;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:12px;margin-bottom:8px;align-items:flex-start}
+  .step .n{flex-shrink:0;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .step p{margin:0;font-size:14px}
+  .rule{background:var(--navy);color:#fff;padding:14px;border-radius:12px;font-size:14px;margin-top:10px}
+  .rule strong{color:var(--accent)}
+
+  /* Glossar / Search */
+  .search{position:sticky;top:0;background:var(--bg);padding:6px 0 10px;z-index:5}
+  .search input{width:100%;padding:12px 14px;font-size:15px;border:1px solid var(--line);
+    border-radius:12px;background:#fff;outline:none}
+  .search input:focus{border-color:var(--navy)}
+  .glossitem{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+    margin-bottom:8px}
+  .glossitem h4{margin:0 0 4px;color:var(--navy);font-size:15px}
+  .glossitem p{margin:0;font-size:13.5px;color:#333}
+  .tag{font-size:10.5px;background:#eef2f7;color:var(--navy);padding:2px 8px;border-radius:10px;
+    margin-right:4px;font-weight:600}
+
+  /* Bottom nav */
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;
+    background:#fff;border-top:1px solid var(--line);display:flex;
+    padding:8px 0 calc(env(safe-area-inset-bottom) + 8px);z-index:20}
+  .tab{flex:1;border:0;background:none;color:var(--muted);font-size:11px;font-weight:600;
+    display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;cursor:pointer}
+  .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  .tab.active{color:var(--navy)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <h1>Beratungs-Kompass VSE</h1>
+  <div class="sub">Schnellsortierer für interne Berater:innen</div>
+</header>
+
+<!-- COMPASS -->
+<section id="view-compass" class="view active">
+  <div class="intro">
+    Bringe die Anfrage in den richtigen <b>Raum</b>, bevor du handelst. Wähle das primäre Feld – Nebenfelder schwingen oft mit.
+  </div>
+  <div class="grid" id="tiles"></div>
+</section>
+
+<!-- DETAIL -->
+<section id="view-detail" class="view">
+  <button class="back" onclick="show('compass')">‹ Kompass</button>
+  <div id="detail"></div>
+</section>
+
+<!-- CHECKLIST -->
+<section id="view-check" class="view">
+  <h2 style="color:var(--navy);margin:0 0 12px;font-size:18px">5-Schritte-Sortierer</h2>
+  <div class="step"><div class="n">1</div><p><b>Anfrage anhören.</b> Wer fragt was an – und warum jetzt?</p></div>
+  <div class="step"><div class="n">2</div><p><b>Primäres Feld identifizieren.</b> In welchem Raum muss zuerst gearbeitet werden?</p></div>
+  <div class="step"><div class="n">3</div><p><b>Nebenschauplätze benennen.</b> Welche anderen Felder schwingen mit?</p></div>
+  <div class="step"><div class="n">4</div><p><b>Bewusst auswählen.</b> Was bearbeite ich – was hebe ich auf?</p></div>
+  <div class="step"><div class="n">5</div><p><b>Rückkopplung.</b> Habe ich das richtige Feld gewählt? Bewegt sich etwas?</p></div>
+  <div class="rule"><strong>Faustregel:</strong> Strukturelle Probleme werden personalisiert, persönliche strukturalisiert, Machtfragen psychologisiert. Der Kompass ist die kurze Pause, bevor man am falschen Thema engagiert arbeitet.</div>
+</section>
+
+<!-- GLOSSAR -->
+<section id="view-gloss" class="view">
+  <div class="search"><input id="q" placeholder="Glossar durchsuchen…" oninput="renderGloss()"/></div>
+  <div id="glosslist"></div>
+</section>
+
+<nav class="tabs">
+  <button class="tab active" data-v="compass" onclick="show('compass')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16 8 10 10 8 16 14 14 16 8"/></svg>
+    Kompass
+  </button>
+  <button class="tab" data-v="check" onclick="show('check')">
+    <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    Schritte
+  </button>
+  <button class="tab" data-v="gloss" onclick="show('gloss')">
+    <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    Glossar
+  </button>
+</nav>
+</div>
+
+<script>
+const FIELDS = [
+ {n:1,title:"Organisation & Führungssystem",lead:"Formales Gerüst: Strukturen, Rollen, Prozesse",
+  about:"Das formale Gerüst: Strukturen, Rollen, Prozesse, Regeln, Ziele, Schnittstellen, Mandate. Die offizielle „Bauzeichnung\" des Unternehmens.",
+  understand:"Jede Organisation entscheidet, wie sie entscheidet — über Stellen, Berichtswege, KPIs, Genehmigungspfade. Wo diese Architektur nicht passt, entstehen Reibungen, die wie persönliche Probleme aussehen, aber strukturell sind.",
+  vse:"Die vier Logiken (Netz reguliert / Erzeugung Markt / Kommunale Daseinsvorsorge / E.ON-Konzern) treffen in Strukturen, KPIs und Mandaten aufeinander. Verteilnetz nach Erlösobergrenze kann nicht wie Vertrieb nach Marge gemessen werden.",
+  example:"Bereichsleiter: „Mein Team verfehlt die Ziele.\" Bei genauerem Hinsehen sind die Ziele aus zwei widersprüchlichen Steuerungslogiken abgeleitet. → Strukturelles Thema, nicht Leistungsproblem."},
+ {n:2,title:"Team & Zusammenarbeit",lead:"Rollen, Routinen, Vertrauen, Klima",
+  about:"Das Wie der gemeinsamen Arbeit: Rollen im Team, Kommunikation, Routinen, Vertrauen, Klima.",
+  understand:"Teams sind keine Personensumme. Sie entwickeln eigene Muster — wer spricht wann, was bleibt unausgesprochen, wie wird Konflikt geregelt. Diese Muster sind oft stabiler als die Personen.",
+  vse:"In der Integration von acht Gesellschaften treffen Teams mit unterschiedlichen Routinen aufeinander — manche entscheiden im Stehkreis, andere brauchen formale Protokolle.",
+  example:"Cross-Functional-Team aus Netz, Vertrieb und FAMIS kommt nicht in die Gänge. Es fehlt nicht Kompetenz — sondern eine gemeinsame Arbeitsverabredung. → Team-Setup-Thema."},
+ {n:3,title:"Informelle Praxis & Kultur",lead:"Ungeschriebene Regeln, Kurzdrähte, Rituale",
+  about:"Die ungeschriebenen Regeln — wie es „hier eben läuft\": Werte, Tabus, Geschichten, Symbole, Kurzdrähte, Rituale.",
+  understand:"Informelle Wege machen die Organisation überhaupt arbeitsfähig. Sie sind nicht das Gegenteil der Struktur, sondern ihre Ergänzung. Problematisch, wenn sie Formales unterlaufen oder Neuen den Zugang verwehren.",
+  vse:"Drei Kulturschichten (RWE-„kuschelig\" → E.ON-Performance → Transformation) überlagern sich. Der „kurze Draht\" zwischen alten Saar-Akteuren ist für Neue unsichtbar.",
+  example:"Neue Teamleiterin (3 Monate) bekommt Infos immer als Letzte. Niemand schließt sie bewusst aus — Information läuft über informelle Kanäle. → Kultur-/Zugangsthema, nicht Bosheit."},
+ {n:4,title:"Person & Selbstführung",lead:"Belastung, Grenzen, Werte, Eigenanteil",
+  about:"Die anfragende Person selbst: Belastung, Grenzen, Werte, eigene Wirksamkeit, Eigenanteile am Geschehen.",
+  understand:"Manchmal wird eine organisationale Frage gestellt, weil es leichter ist, als über sich selbst zu sprechen. Manchmal ist das wirkliche Thema persönlich: Überlastung, Sinnzweifel, Konflikt mit dem eigenen Wert.",
+  vse:"Neue oder unerfahrene Führungskräfte im Rollenaufbau. Erfahrene am Übergang zur Pensionierung. Lebensphasen prägen, was als „Problem mit dem Team\" formuliert wird.",
+  example:"Abteilungsleiter (53) klagt über mangelnde Loyalität. Im Gespräch wird deutlich: Er ringt selbst mit dem Wunsch nach Würdigung am Übergang. → Person-Thema, eingekleidet als Team-Thema."},
+ {n:5,title:"Hierarchie, Macht & Konflikt",lead:"Autorität, Einfluss, Aushandlung",
+  about:"Autorität, Einfluss, Aushandlung: Wer entscheidet? Wie eskaliert man? Wer schützt wen? Wie werden Ressourcen verteilt?",
+  understand:"Macht ist kein schmutziges Wort, sondern die Frage, wie eine Organisation Entscheidungen verbindlich macht. Wo Machtverhältnisse unklar oder verleugnet sind, entstehen die zähesten Konflikte.",
+  vse:"Die 50:50-Eigentümerstruktur (E.ON vs. Kommune/Land) ist strukturelle Dauer-Aushandlung. Auf jeder Ebene wiederholt sich das Muster — kaum etwas ist durchregierbar.",
+  example:"Sektorenkopplungs-Projekt Ensdorf hängt fest. Offiziell „technische Klärung\" — tatsächlich unklar, wer die strategische Richtungsentscheidung trifft. → Macht-/Mandatsfrage."},
+ {n:6,title:"Psychodynamik & Beziehung",lead:"Übertragungen, Muster, Resonanzen",
+  about:"Was zwischen den Zeilen wirkt: Übertragungen, Abwehrmechanismen, wiederkehrende Muster, Resonanzen.",
+  understand:"Menschen reagieren nicht nur auf das, was passiert, sondern auf das, was es anklingen lässt. Wenn etwas „komisch ist\" oder „immer wieder dasselbe passiert\", liegt es oft hier. Die unterlegte Musik jeder Zusammenarbeit.",
+  vse:"Mehrfache Eigentümerwechsel (RWE → E.ON) haben kollektive Erfahrungen von Übernahme, Verlust und Anpassung hinterlassen. Neue Initiativen können alte Erfahrungen unbewusst aktivieren.",
+  example:"OE-Kollegin schlägt neues Führungsformat vor → scharfer Widerstand ohne nachvollziehbaren Grund. Das Format erinnert an ein RWE-Programm, das als Vorbote von Stellenabbau galt. → Übertragung."}
+];
+
+const GLOSS = [
+ ["Anreizregulierung","BNetzA-Mechanismus: Netzbetreiber bekommen eine Erlösobergrenze für eine Regulierungsperiode (5 Jahre).",["Netze"]],
+ ["Bilanzkreis","Buchhalterische Hülle, in der je 15 Min. Erzeugung und Verbrauch ausgeglichen sein müssen.",["Markt"]],
+ ["Binnen-Logik","Eigenrationalität eines Bereichs (Vertrieb, Netz, Erzeugung) — was hier erfolgreich macht, kann woanders schaden.",["Organisation"]],
+ ["Daseinsvorsorge","Kommunale Logik: Versorgungssicherheit, Arbeitsplätze, Region — nicht Rendite.",["Eigentümer"]],
+ ["Erlösobergrenze","Von der BNetzA gesetzte Obergrenze, wieviel ein Netzbetreiber verdienen darf.",["Netze"]],
+ ["Gefahrenträger","Wer die Folgen einer Entscheidung trägt, ohne mitentschieden zu haben (Eidenschink/Merkes).",["Macht"]],
+ ["Kontext-Analyse","Schnelle Unterscheidung der Problemebene: Struktur, Team, Konflikt, Person.",["Beratung"]],
+ ["Leitprozesse","Die Grundbewegungen eines Systems: Selbststeuerung, Abwehr, Übertragung, Muster, Veränderung.",["Psychodynamik"]],
+ ["Muster","Stabile Wiederholungsfigur in einem System — oft stärker als die Personen, die sie tragen.",["Psychodynamik"]],
+ ["Rollendiffusion","Vermischung verschiedener Rollen in einer Person (z.B. Vorstand + Verbandspräsident).",["Person"]],
+ ["Sektorenkopplung","Verknüpfung von Strom, Wärme, Mobilität, Wasserstoff zu einem Infrastruktur-Ökosystem.",["Strategie"]],
+ ["Übertragung","Alte Beziehungsmuster werden auf neue Personen/Situationen gelegt — Reaktion gilt nicht dem Anlass.",["Psychodynamik"]],
+ ["Unbundling","Trennung von Erzeugung, Netz und Vertrieb (EnWG 1998) — Grundstruktur der heutigen Energiewirtschaft.",["Markt"]],
+ ["VOLTARIS","JV (50% VSE / 50% Pfalzwerke) für Smart Meter und intelligente Messsysteme.",["Beteiligungen"]],
+ ["Vetomacht","Sperrminorität — sowohl E.ON als auch Kommune/Land können bei VSE strategische Entscheidungen blockieren.",["Eigentümer"]],
+ ["Vier Logiken","Regulierte Logik (Netz) · Marktlogik (Erzeugung/Vertrieb) · Daseinsvorsorge · Konzern. Sie sprechen nicht dieselbe Sprache.",["Strategie"]]
+];
+
+function renderTiles(){
+  document.getElementById('tiles').innerHTML = FIELDS.map(f=>`
+    <div class="tile" onclick="openField(${f.n})">
+      <div class="num">${f.n}</div>
+      <h3>${f.title}</h3>
+      <p>${f.lead}</p>
+    </div>`).join('');
+}
+
+function openField(n){
+  const f = FIELDS[n-1];
+  document.getElementById('detail').innerHTML = `
+    <div class="field-header"><div class="num">${f.n}</div><h2>${f.title}</h2></div>
+    <div class="card"><h4>Worum geht es?</h4><p>${f.about}</p></div>
+    <div class="card"><h4>Was ist hier zu verstehen?</h4><p>${f.understand}</p></div>
+    <div class="card"><span class="vse-pill">VSE-typisch</span><p>${f.vse}</p></div>
+    <div class="card example"><h4>Beispiel</h4><p>${f.example}</p></div>`;
+  show('detail');
+}
+
+function renderGloss(){
+  const q = (document.getElementById('q').value||'').toLowerCase();
+  const list = GLOSS.filter(([t,d])=>!q||t.toLowerCase().includes(q)||d.toLowerCase().includes(q));
+  document.getElementById('glosslist').innerHTML = list.map(([t,d,tags])=>`
+    <div class="glossitem">
+      <h4>${t}</h4>
+      <p>${d}</p>
+      <div style="margin-top:6px">${tags.map(x=>`<span class="tag">${x}</span>`).join('')}</div>
+    </div>`).join('') || `<p style="color:var(--muted);text-align:center;padding:20px">Kein Treffer</p>`;
+}
+
+function show(v){
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.v===v));
+  window.scrollTo(0,0);
+}
+
+renderTiles(); renderGloss();
+
+// PWA: Service Worker registrieren
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
