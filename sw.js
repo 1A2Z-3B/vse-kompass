@@ -2,7 +2,7 @@
 const CACHE = 'vse-kompass-v1';
 const ASSETS = [
   './',
-  './beratungs-kompass-app.html',
+  './index.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'
@@ -26,6 +26,6 @@ self.addEventListener('fetch', e => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return res;
-    }).catch(()=>caches.match('./beratungs-kompass-app.html')))
+    }).catch(()=>caches.match('./index.html')))
   );
 });
