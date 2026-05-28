@@ -2,7 +2,7 @@
   "name": "Beratungs-Kompass VSE",
   "short_name": "VSE-Kompass",
   "description": "Schnellsortierer für interne Berater:innen — 6 Felder, 5 Schritte, Glossar",
-  "start_url": "./beratungs-kompass-app.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
